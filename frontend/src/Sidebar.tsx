@@ -1,7 +1,7 @@
 import { CATEGORY_LABELS, type Named, type Stats } from "./api";
-import { CATEGORY_ICONS, IconCloud, IconPlay, IconSparkle, IconFolder, IconHeart, IconPlus, IconSearch, IconSelection } from "./icons";
+import { CATEGORY_ICONS, IconCloud, IconFormatos, IconPlay, IconSparkle, IconFolder, IconHeart, IconPlus, IconSearch, IconSelection } from "./icons";
 
-export type ViewName = "explore" | "collections" | "selections" | "favorites" | "import" | "copias" | "ia";
+export type ViewName = "explore" | "collections" | "selections" | "favorites" | "formatos" | "import" | "copias" | "ia";
 export interface View {
   name: ViewName;
   id?: string;
@@ -31,6 +31,7 @@ export function Sidebar({ view, stats, pinned = [], categories, open, onNavigate
         </div>
       </div>
       <button type="button" className="nav-item" aria-current={is("explore")} onClick={() => onNavigate({ name: "explore" })}><IconSearch />Explorar</button>
+      <button type="button" className="nav-item" aria-current={view.name === "formatos" ? "page" : undefined} onClick={() => onNavigate({ name: "formatos" })}><IconFormatos />Formatos</button>
       {pinned.map((p) => (
         <button type="button" key={p.id} className="nav-item nav-pinned" aria-current={view.name === "selections" && view.id === p.id ? "page" : undefined} onClick={() => onNavigate({ name: "selections", id: p.id })}>
           <IconSelection />{p.name}{p.count ? <span className="count">{p.count}</span> : null}

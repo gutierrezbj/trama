@@ -44,5 +44,11 @@ No modificar los originales. Medir rendimiento en el equipo real; no prometer ti
 - [ ] API de consulta/selección/obtención y pruebas de contrato.
 - [ ] Integración real sin editar Escenda dentro del encargo E1.
 
+## E5 — Catálogo de formatos (construido en local el 2026-12-17, ver BUILD_NOTES.md y ADR-004)
+- [x] Lectura del catálogo publicado en un repositorio privado: configuración, trabajo de la cola, migración 0016 y API de consulta.
+- [x] Sección «Formatos»: galería de pósters, «Lo probado» por defecto, filtros, búsqueda, ficha, clip de muestra y enlace a galería externa; usable en el móvil.
+- [ ] Despliegue en el KVM 4 con el token de solo lectura del propietario → solo con encargo.
+- [ ] Probar contra la API real de GitHub y en un móvil físico tras el despliegue.
+
 ## Posterior
 DJ V2 y marketplace no se implementan en esta etapa.

@@ -3,6 +3,7 @@ import { api, type Asset, type AuthStatus, type Config, type Named, type Pack, t
 import { CollectionDetail, CollectionsList } from "./Collections";
 import { CopiasView } from "./Copias";
 import { Explore, type ExploreState, initialExplore } from "./Explore";
+import { FormatosView } from "./Formatos";
 import { useInterval } from "./hooks";
 import { IconLogout, IconMenu, IconSearch } from "./icons";
 import { ImportView, PackDetail } from "./Import";
@@ -15,7 +16,7 @@ import { Sidebar, type View } from "./Sidebar";
 function readHash(): View {
   const h = window.location.hash.replace(/^#\/?/, "").split("?")[0];
   const [name, id] = h.split("/");
-  if (name === "collections" || name === "selections" || name === "favorites" || name === "import" || name === "copias" || name === "ia") return { name, id: id || undefined };
+  if (name === "collections" || name === "selections" || name === "favorites" || name === "formatos" || name === "import" || name === "copias" || name === "ia") return { name, id: id || undefined };
   if (name === "category" && id) return { name: "explore", category: id };
   return { name: "explore" };
 }
@@ -179,6 +180,9 @@ function Shell({ auth, driveNotice, onLogout }: { auth: AuthStatus | null; drive
       break;
     case "favorites":
       body = <Explore title="Favoritos" subtitle="Lo que has marcado con el corazón." state={explore} onState={setExplore} fixed={{ favorite: true }} {...exploreProps} emptyHint="Todavía no hay favoritos." />;
+      break;
+    case "formatos":
+      body = <FormatosView query={query} slug={view.id ?? null} onOpen={(slug) => setView({ name: "formatos", id: slug ?? undefined })} onSynced={pollJobs} />;
       break;
     case "copias":
       body = <CopiasView config={config} busy={busy} notice={driveNotice} />;

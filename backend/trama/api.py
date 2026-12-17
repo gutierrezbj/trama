@@ -374,12 +374,13 @@ class BackupCreate(BaseModel):
 
 # ----------------------------------------------------------------- app
 
-def create_app(settings: Settings, db: Database | None = None, start_worker: bool = True, drive_transport=None) -> FastAPI:
+def create_app(settings: Settings, db: Database | None = None, start_worker: bool = True, drive_transport=None, formatos_transport=None) -> FastAPI:
     settings.ensure_dirs()
     db = db or Database(settings.db_path)
     db.migrate()
     worker = Worker(db, settings)
     worker.drive_transport = drive_transport  # type: ignore[attr-defined]
+    worker.formatos_transport = formatos_transport
     settings._drive_transport = drive_transport  # type: ignore[attr-defined]  (lectura remota de ZIP en pruebas)
     state = AppState(settings, db, worker, drive_transport)
     for root in settings.allowed_roots:
@@ -1358,6 +1359,32 @@ def create_app(settings: Settings, db: Database | None = None, start_worker: boo
         from .external import search
 
         return search(st.db, q, limit)
+
+    # ---- catálogo de formatos (E5) -------------------------------------------
+    @app.get("/api/formatos")
+    def formatos_list(st: AppState = Depends(S)):
+        from . import formatos
+
+        return formatos.listado(st.db, st.settings)
+
+    @app.post("/api/formatos/sync", status_code=202)
+    def formatos_sync(st: AppState = Depends(S)):
+        from . import formatos
+
+        if not st.settings.formatos_configured:
+            raise HTTPException(409, "Formatos no está configurado en este servidor (faltan TRAMA_FORMATOS_REPO o TRAMA_FORMATOS_TOKEN)")
+        job_id = formatos.enqueue(st.db)
+        st.worker.notify()
+        return {"job_id": job_id}
+
+    @app.get("/api/formatos/media/{ruta:path}")
+    def formatos_media(ruta: str, st: AppState = Depends(S)):
+        from . import formatos
+
+        hallado = formatos.media_path(st.db, st.settings, ruta)
+        if hallado is None:
+            raise HTTPException(404, "Archivo no disponible")
+        return FileResponse(hallado[0], media_type=hallado[1], headers={"Cache-Control": "private, max-age=31536000, immutable"})
 
     @app.get("/api/assets/{asset_id}")
     def get_asset(asset_id: str, st: AppState = Depends(S)):
