@@ -129,6 +129,11 @@ class Settings:
     # Nivel 2 — IA de visión (opcional)
     openai_api_key: str | None = None         # solo en el .env del servidor, nunca en el repo
     local_vision_url: str | None = None       # servidor compatible OpenAI (LM Studio), p. ej. http://<mac>:1234/v1
+    # E5 — catálogo de formatos (ADR-004)
+    formatos_repo: str | None = None          # propietario/nombre del repositorio que publica catalogo.json
+    formatos_token: str | None = None         # token de solo lectura; solo en el .env del servidor
+    formatos_rama: str = "main"
+    formatos_api_base: str = "https://api.github.com"
     env_file: Path | None = None
     extra: dict[str, str] = field(default_factory=dict)
 
@@ -159,6 +164,14 @@ class Settings:
     @property
     def drive_token_file(self) -> Path:
         return self.drive_dir / "token.json"
+
+    @property
+    def formatos_dir(self) -> Path:
+        return self.data_dir / "formatos" / "media"
+
+    @property
+    def formatos_configured(self) -> bool:
+        return bool(self.formatos_repo and self.formatos_token)
 
     @property
     def secret_file(self) -> Path:
@@ -225,6 +238,10 @@ def load_settings(env_file: Path | None = None, overrides: dict[str, str] | None
         backup_keep=max(1, int(values.get("TRAMA_BACKUP_KEEP", "5"))),
         openai_api_key=values.get("TRAMA_OPENAI_API_KEY") or None,
         local_vision_url=(values.get("TRAMA_LOCAL_VISION_URL") or "").rstrip("/") or None,
+        formatos_repo=(values.get("TRAMA_FORMATOS_REPO") or "").strip() or None,
+        formatos_token=(values.get("TRAMA_FORMATOS_TOKEN") or "").strip() or None,
+        formatos_rama=(values.get("TRAMA_FORMATOS_RAMA") or "main").strip(),
+        formatos_api_base=(values.get("TRAMA_FORMATOS_API_BASE") or "https://api.github.com").rstrip("/"),
         env_file=env_file if env_file.exists() else None,
         extra=values,
     )

@@ -350,6 +350,64 @@ export interface ExternalItem {
   tags: string[];
 }
 
+export interface FormatoFicha {
+  slug: string;
+  nombre: string;
+  capa?: string;
+  estado?: string;
+  para_que_sirve?: string;
+  piezas?: string[];
+  motor?: string;
+  formato?: string[];
+  coste?: string;
+  cantidad?: number;
+  donde_vive?: string;
+  como_se_dispara?: string;
+  usado_en?: string[];
+  entrada?: { requiere?: string[]; opcional?: string[] };
+  notas?: string;
+  miniaturas: string[];
+  muestra_url: string | null;
+  galeria_externa: string | null;
+  probada: boolean;
+}
+
+export interface FormatoPiel {
+  slug: string;
+  nombre: string;
+  estado?: string;
+  resumen?: string;
+  paleta?: { nombre: string; hex: string; rol?: string }[];
+  tipografias?: Record<string, { familia: string; uso?: string }>;
+  miniatura_url: string | null;
+}
+
+export interface FormatoAnimacion {
+  slug: string;
+  nombre: string;
+  descripcion?: string;
+  miniatura_url: string | null;
+}
+
+export interface FormatosEstado {
+  configured: boolean;
+  commit: string | null;
+  generado: string | null;
+  version: number | null;
+  synced_at: string | null;
+  checked_at: string | null;
+  error: string | null;
+  aviso: string | null;
+  syncing: boolean;
+}
+
+export interface Formatos {
+  estado: FormatosEstado;
+  fichas: FormatoFicha[];
+  pieles: FormatoPiel[];
+  animaciones: FormatoAnimacion[];
+}
+
 export interface AssetFilters {
   q?: string;
   category?: string[];
@@ -508,6 +566,9 @@ export const api = {
   retryJob: (id: string) => request<void>(`/api/jobs/${id}/retry`, { method: "POST" }),
   cancelJob: (id: string) => request<void>(`/api/jobs/${id}/cancel`, { method: "POST" }),
   retryFailed: () => request<{ retried: number }>("/api/jobs/retry-failed", { method: "POST" }),
+
+  formatos: () => request<Formatos>("/api/formatos"),
+  formatosSync: () => request<{ job_id: string }>("/api/formatos/sync", { method: "POST" }),
 };
 
 export const previewUrl = (asset: Asset, bg: Bg = "dark") =>

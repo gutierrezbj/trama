@@ -94,6 +94,8 @@ class Worker:
         self._procs: dict[str, object] = {}
         self._procs_lock = threading.Lock()
         self._wake = threading.Event()
+        self.formatos_transport = None
+        self._formatos_visto = float("-inf")
 
     # ---- ciclo de vida ---------------------------------------------------
     def start(self) -> None:
@@ -129,7 +131,7 @@ class Worker:
     def claim(self) -> dict | None:
         with self.db.tx() as conn:
             running = {r["kind"]: r["n"] for r in conn.execute("SELECT kind, COUNT(*) AS n FROM jobs WHERE status = 'running' GROUP BY kind")}
-            limits = {"extract": self.settings.extract_concurrency, "index_pack": 1, "import": 1, "drive_upload": 1, "backup": 1, "pack_upload": 1, "preview_pack": 1, "look": 1, "ai_test": 1, "ai_full": 1}
+            limits = {"extract": self.settings.extract_concurrency, "index_pack": 1, "import": 1, "drive_upload": 1, "backup": 1, "pack_upload": 1, "preview_pack": 1, "look": 1, "ai_test": 1, "ai_full": 1, "formatos_sync": 1}
             blocked = [k for k, lim in limits.items() if running.get(k, 0) >= lim]
             exclude = f" AND kind NOT IN ({','.join('?' for _ in blocked)})" if blocked else ""
             row = conn.execute(
@@ -153,10 +155,24 @@ class Worker:
             except Exception:
                 log.exception("No se pudo reclamar trabajo")
             if job is None:
+                self._formatos_tick()
                 self._wake.wait(timeout=2.0)
                 self._wake.clear()
                 continue
             self._run(job)
+
+    def _formatos_tick(self) -> None:
+        ahora = time.monotonic()
+        if ahora - self._formatos_visto < 600:
+            return
+        self._formatos_visto = ahora
+        try:
+            from . import formatos
+
+            if formatos.due(self.db, self.settings):
+                formatos.enqueue(self.db)
+        except Exception:
+            log.exception("No se pudo comprobar el catálogo de formatos")
 
     def _run(self, job: dict) -> None:
         job_id = job["id"]
@@ -185,6 +201,10 @@ class Worker:
                 self._run_ai_test(job)
             elif job["kind"] == "ai_full":
                 self._run_ai_full(job)
+            elif job["kind"] == "formatos_sync":
+                from . import formatos
+
+                formatos.run(self.db, self.settings, self.formatos_transport, bool(loads(job["payload"], {}).get("force")))
             else:
                 raise RuntimeError(f"Tipo de trabajo desconocido: {job['kind']}")
             self._finish(job_id, "done")
